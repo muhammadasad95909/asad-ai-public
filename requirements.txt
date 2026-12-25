@@ -5,3 +5,4 @@ groq
 pypdf
 tavily-python
 requests
+psycopg[binary]

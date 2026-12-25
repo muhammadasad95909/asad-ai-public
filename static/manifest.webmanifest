@@ -1,0 +1,21 @@
+
+{
+  "name": "ASAD AI",
+  "short_name": "ASAD AI",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#06143b",
+  "theme_color": "#06143b",
+  "icons": [
+    {
+      "src": "/static/asad-ai-icon-192.webp",
+      "sizes": "192x192",
+      "type": "image/webp"
+    },
+    {
+      "src": "/static/asad-ai-icon-512.webp",
+      "sizes": "512x512",
+      "type": "image/webp"
+    }
+  ]
+}

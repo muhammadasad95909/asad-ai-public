@@ -1,0 +1,745 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ASAD AI</title>
+<style>
+body {
+    background: #111827;
+    color: white;
+    font-family: Arial;
+    text-align: center;
+    padding: 40px 15px;
+}
+h1 { color: #38bdf8; }
+.chat {
+    max-width: 600px;
+    margin: auto;
+    background: #1f2937;
+    padding: 20px;
+    border-radius: 15px;
+}
+input {
+    width: 70%;
+    padding: 12px;
+    border-radius: 8px;
+    border: none;
+}
+button {
+    padding: 12px;
+    background: #0284c7;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+}
+#answer {
+    white-space: pre-wrap;
+    text-align: left;
+}
+.loader {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border: 3px solid #38bdf8;
+    border-top-color: transparent;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+#toolsMenu {
+    display: none;
+    position: absolute;
+    bottom: 65px;
+    left: 10px;
+    width: 220px;
+    background: #1f2937;
+    border: 1px solid #374151;
+    border-radius: 12px;
+    padding: 8px;
+    z-index: 1000;
+    text-align: left;
+    box-shadow: 0 5px 20px #0008;
+}
+
+#toolsMenu button {
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: transparent;
+    padding: 12px;
+    margin: 3px 0;
+}
+
+#toolsMenu button:hover {
+    background: #374151;
+}
+
+
+
+
+
+</style>
+
+<link rel="manifest" href="/static/manifest.webmanifest">
+<meta name="theme-color" content="#06143b">
+<link rel="icon" type="image/png" sizes="32x32" href="/static/asad-ai-icon-32.png">
+<link rel="apple-touch-icon" href="/static/asad-ai-icon-180.png">
+
+<link rel="stylesheet" href="/static/redesign.css">
+</head>
+
+<body class="asad-interface">
+
+<aside class="sidebar">
+    <div class="brand">ASAD <span class="brand-a">AI</span></div>
+    <button type="button" onclick="newChat()">＋ New Chat</button>
+
+<div class="nav-title" onclick="toggleRecents()" style="cursor:pointer;">
+    RECENTS ▼
+</div>    
+
+
+
+
+    <div id="historyList"></div>
+
+    <div class="nav-title">MEMORY</div>
+    <div id="memorySidebar"></div>
+
+    <div class="sidebar-bottom">PERSONAL AI ASSISTANT</div>
+</aside>
+
+<main class="main-area">
+    <header class="topbar">
+        <div class="top-brand">ASAD AI <span>INTELLIGENCE SYSTEM</span></div>
+        
+           
+        
+    </header>
+
+    <section class="hero">
+        <div class="hero-title">Welcome to <span>ASAD AI</span></div>
+    </section>
+
+    <section class="chat-panel">
+        <div class="chat-heading">Ask ASAD AI</div>
+
+        <div class="input-row">
+            <button type="button" id="plusButton">＋</button>
+
+            <input type="file" id="imageInput" accept="image/*" hidden>
+            <input type="file" id="documentInput" accept=".pdf,.txt" hidden>
+
+            <div id="toolsMenu">
+                <button type="button" onclick="imageInput.click()">🖼️ Photos</button>
+                <button type="button" onclick="createImage()">🎨 Create Image</button>
+                <button type="button" onclick="documentInput.click()">📄 Documents (PDF / TXT)</button>
+                <button type="button" onclick="document.getElementById('micButton').click()">🎤 Voice Input</button>
+                <button type="button" onclick="document.getElementById('speakButton').click()">🔊 Read Aloud</button>
+                <button type="button" onclick="document.getElementById('memorySidebar').scrollIntoView()">🧠 Memory</button>
+            </div>
+
+            <input id="question" placeholder="Ask me anything...">
+            <button type="button" id="micButton">🎤 Speak</button>
+       <button type="button" id="webSearchButton">🌐 Web Search</button>
+     
+<button type="button" onclick="ask()">Send</button>
+        </div>
+
+        <p id="answer"></p>
+
+        <div id="loading" style="display:none;">
+            <span class="loader"></span> ASAD AI سوچ رہا ہے...
+        </div>
+    </section>
+</main>
+
+<script>
+const answer = document.getElementById("answer");
+
+
+const webSearchButton = document.getElementById("webSearchButton");
+
+let webSearchEnabled = false;
+
+webSearchButton.onclick = () => {
+    webSearchEnabled = !webSearchEnabled;
+
+    webSearchButton.style.background =
+        webSearchEnabled ? "#16a34a" : "#0284c7";
+
+    webSearchButton.textContent =
+        webSearchEnabled ? "🌐 Web Search ON" : "🌐 Web Search";
+};
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+const loading = document.getElementById("loading");
+const micButton = document.getElementById("micButton");
+
+const imageInput = document.getElementById("imageInput");
+const documentInput = document.getElementById("documentInput");
+
+const plusButton = document.getElementById("plusButton");
+const toolsMenu = document.getElementById("toolsMenu");
+
+plusButton.onclick = (e) => {
+    e.stopPropagation();
+
+    toolsMenu.style.display =
+        toolsMenu.style.display === "block" ? "none" : "block";
+};
+
+document.addEventListener("click", (e) => {
+    if (!toolsMenu.contains(e.target) && e.target !== plusButton) {
+        toolsMenu.style.display = "none";
+    }
+});
+
+
+
+
+
+
+
+
+   
+
+ 
+        
+   
+ 
+    
+
+
+const SpeechRecognition =
+    window.SpeechRecognition || window.webkitSpeechRecognition;
+
+if (SpeechRecognition) {
+    const recognition = new SpeechRecognition();
+    recognition.lang = "ur-PK";
+    recognition.continuous = false;
+    recognition.interimResults = false;
+
+  micButton.onclick = () => {
+    micButton.textContent = "🎙️";
+    recognition.start();
+};  
+      
+        
+    
+
+    recognition.onresult = (event) => {
+        document.getElementById("question").value =
+            event.results[0][0].transcript;
+    };
+
+    recognition.onend = () => {
+        micButton.textContent = "🎤";
+    };
+
+    recognition.onerror = () => {
+        micButton.textContent = "🎤 Speak";
+    };
+} else {
+    micButton.disabled = true;
+    micButton.textContent = "Microphone not supported";
+}
+
+const speakButton = document.createElement("button");
+speakButton.id = "speakButton";
+speakButton.textContent = "🔊";
+speakButton.hidden = true;
+answer.after(speakButton);
+
+speakButton.onclick = () => {
+    const speech = new SpeechSynthesisUtterance(answer.innerText);
+    speech.lang = "ur-PK";
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(speech);
+};
+ 
+let chatHistory = JSON.parse(
+    localStorage.getItem("asadChatHistory") || "[]"
+);
+
+function saveHistory(question, reply) {
+    chatHistory.unshift({
+        question: question,
+        answer: reply,
+        date: new Date().toLocaleString()
+    });
+
+    localStorage.setItem(
+        "asadChatHistory",
+        JSON.stringify(chatHistory)
+    );
+}
+showHistory();
+
+function showHistory() {
+    const list = document.getElementById("historyList");
+    list.innerHTML = "";
+
+    chatHistory.forEach((item) => {
+        const div = document.createElement("div");
+
+        div.style.padding = "10px";
+        div.style.margin = "8px";
+        div.style.background = "#374151";
+        div.style.borderRadius = "8px";
+        div.style.cursor = "pointer";
+
+        div.innerText = item.question || "New Chat";
+
+        div.onclick = () => {
+            document.getElementById("question").value = item.question;
+            answer.innerText = item.answer;
+            speakButton.hidden = false;
+        };
+
+        list.appendChild(div);
+    });
+}
+
+
+
+
+
+        
+
+    
+        
+        
+        
+        
+        
+
+        
+        
+    
+showHistory();
+
+function toggleRecents() {
+    const list = document.getElementById("historyList");
+
+    if (list.style.display === "none") {
+        list.style.display = "block";
+    } else {
+        list.style.display = "none";
+    }
+}
+
+
+
+
+
+
+
+
+
+
+ 
+function newChat() {
+    document.getElementById("question").value = "";
+    document.getElementById("imageInput").value = "";
+    answer.innerText = "";
+    speakButton.hidden = true;
+}
+
+
+
+
+
+
+
+
+async function ask() {
+   
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ const q = document.getElementById("question").value.trim();
+    
+
+const image = document.getElementById("imageInput").files[0];
+    const documentFile = document.getElementById("documentInput").files[0];
+    if (!q && !image && !documentFile) return;
+
+
+
+loading.style.display = "block";   
+
+ answer.innerText = "ASAD AI is thinking...";
+
+    try {
+        let response;
+
+        if (documentFile) {
+            const form = new FormData();
+            form.append("file", documentFile);
+            form.append("question", q || "Summarize this document.");
+            response = await fetch("/documents", {
+                method: "POST",
+                body: form
+            });
+        } else if (image) {
+
+
+        
+
+
+       
+            const form = new FormData();
+            form.append("image", image);
+            form.append("question", q || "Describe this image.");
+            response = await fetch("/vision", {method: "POST", body: form});
+        } else {
+    if (!q) return;
+    response = await fetch(webSearchEnabled ? "/search" : "/chat", {
+            
+            
+                
+
+method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({question: q})
+            });
+        }
+        const data = await response.json();
+        loading.style.display = "none";
+   answer.innerText = data.answer || data.error || "No answer received.";
+     
+if (data.sources && data.sources.length > 0) {
+    const heading = document.createElement("h3");
+    heading.textContent = "🌐 Sources";
+    answer.appendChild(heading);
+
+    data.sources.forEach(source => {
+        const link = document.createElement("a");
+        link.href = source.url;
+        link.textContent = source.title || source.url;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.style.display = "block";
+        link.style.color = "#38bdf8";
+        link.style.margin = "8px 0";
+        answer.appendChild(link);
+    });
+}
+
+speakButton.hidden = false;
+saveHistory(q, answer.innerText);
+
+
+    } catch (error) {
+        loading.style.display = "none";    
+    answer.innerText = "Connection error. Please try again.";
+    } 
+}
+async function handleAuth() {
+    const mode = document.getElementById("authMode").value;
+
+    if (mode === "login") {
+        await loginUser();
+    } else {
+        await registerUser();
+    }
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+async function registerUser() {
+    const username = document.getElementById("username").value.trim();
+    const password = document.getElementById("password").value;
+
+    const response = await fetch("/register", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({username, password})
+    });
+
+    const data = await response.json();
+    document.getElementById("authMessage").textContent =
+         
+
+data.message || data.error;
+if (response.ok) {
+    loadMemories();
+}
+
+
+
+
+
+
+
+}
+
+async function loginUser() {
+    const username = document.getElementById("username").value.trim();
+    const password = document.getElementById("password").value;
+
+    const response = await fetch("/login", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({username, password})
+    });
+
+    const data = await response.json();
+    document.getElementById("authMessage").textContent =
+
+        data.message || data.error;
+if (response.ok) {
+    loadMemories();
+}
+
+
+
+}
+
+
+async function logoutUser() {
+    const response = await fetch("/logout", {
+        method: "POST"
+    });
+
+    const data = await response.json();
+    document.getElementById("authMessage").textContent = data.message;
+}
+
+async function saveMemory() {
+    const memory = document.getElementById("memoryInput").value.trim();
+
+    const response = await fetch("/memory", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({memory})
+    });
+
+    const data = await response.json();
+    alert(data.message || data.error);
+
+    if (response.ok) {
+        document.getElementById("memoryInput").value = "";
+        loadMemories();
+    }
+}
+
+async function loadMemories() {
+    const response = await fetch("/memory");
+    const data = await response.json();
+
+    const list = document.getElementById("memorySidebar");
+    list.innerHTML = "";
+
+    if (!response.ok) {
+        list.textContent = data.error || "Please login first";
+        return;
+    }
+
+    data.forEach(item => {
+        const div = document.createElement("div");
+        div.textContent = item.memory + " ";
+
+        const button = document.createElement("button");
+        button.textContent = "Delete";
+
+        button.onclick = async () => {
+            const result = await fetch("/memory/" + item.id, {
+                method: "DELETE"
+            });
+            if (result.ok) loadMemories();
+        };
+
+        div.appendChild(button);
+        list.appendChild(div);
+    });
+}
+
+async function createImage() {
+    const prompt = document.getElementById("question").value.trim();
+
+    if (!prompt) {
+        alert("Please describe the image you want to create.");
+        return;
+    }
+
+    const answer = document.getElementById("answer");
+    answer.innerText = "🎨 ASAD AI is creating your image...";
+
+    try {
+        const response = await fetch("/generate-image", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ prompt: prompt })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            answer.innerText = data.error || "Image generation failed.";
+            return;
+        }
+
+        answer.innerHTML = "";
+
+        const img = document.createElement("img");
+        img.src = data.image;
+        img.style.maxWidth = "100%";
+        img.style.borderRadius = "12px";
+        img.style.marginTop = "10px";
+
+        answer.appendChild(img);
+        document.getElementById("question").value = "";
+
+    } catch (error) {
+        answer.innerText = "Image generation error. Please try again.";
+        console.error(error);
+    }
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</script>
+
+   
+
+   
+
+    
+    
+
+    
+
+
+<button onclick="document.getElementById('authPanel').style.display='block'"
+style="position:fixed; top:15px; right:20px; z-index:1000;">
+Login / Sign Up
+</button>
+
+<div id="authPanel" style="display:none; position:fixed; top:60px; right:20px; z-index:1001; background:#1f2937; padding:20px; border-radius:10px; color:white;">
+
+    <select id="authMode">
+        <option value="login">Login</option>
+        <option value="signup">Sign Up</option>
+    </select>
+
+    <br><br>
+
+    <input id="username" placeholder="Username">
+    <br><br>
+
+    <input id="password" type="password" placeholder="Password">
+    <br><br>
+
+    <button onclick="handleAuth()">Continue</button>
+
+    <p id="authMessage"></p>
+
+    <button onclick="document.getElementById('authPanel').style.display='none'">Close</button>
+
+</div>
+
+    
+
+    
+
+    
+    
+    
+
+        
+
+    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</body>
+</html>
